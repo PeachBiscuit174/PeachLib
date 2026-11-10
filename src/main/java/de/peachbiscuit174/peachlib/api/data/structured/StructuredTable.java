@@ -18,7 +18,11 @@ public interface StructuredTable {
     /** Returns the immutable table schema. */ @NotNull TableSchematic getSchematic();
     /** Returns the schema's table name. */ @NotNull String getName();
     /** Inserts a row and returns its persisted form, including a generated auto-increment key. */ @NotNull CompletableFuture<Row> insert(@NotNull RowValues values);
-    /** Inserts or replaces the row identified by its primary key. */ @NotNull CompletableFuture<Void> set(@NotNull RowValues values);
+    /** Inserts or replaces the row identified by its primary key. The values must include
+     * the primary-key column; otherwise this method throws {@link IllegalArgumentException}
+     * synchronously before an adapter is invoked. Use {@link #insert(RowValues)} when the
+     * primary key is generated automatically.
+     */ @NotNull CompletableFuture<Void> set(@NotNull RowValues values);
     /** Finds a row by primary key, or completes with null when absent. */ @NotNull CompletableFuture<@Nullable Row> get(@NotNull Object primaryKey);
     /** Returns the first matching row, or null when no row matches. */ @NotNull CompletableFuture<@Nullable Row> getFirst(@NotNull Filter filter);
     /** Returns an immutable snapshot of all matching rows. */ @NotNull CompletableFuture<List<Row>> query(@NotNull Filter filter);

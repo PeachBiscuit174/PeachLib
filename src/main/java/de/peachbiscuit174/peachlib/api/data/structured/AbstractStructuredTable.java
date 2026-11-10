@@ -56,7 +56,13 @@ public abstract class AbstractStructuredTable implements StructuredTable {
         validate(values); return doInsert(values);
     }
     @Override public final @NotNull CompletableFuture<Void> set(@NotNull RowValues values) {
-        validate(values); return doSet(values);
+        java.util.Map<String, Object> validated = validate(values);
+        ColumnDefinition primaryKey = schematic.getPrimaryKey();
+        if (!validated.containsKey(primaryKey.getName())) {
+            throw new IllegalArgumentException("set requires the primary key '" + primaryKey.getName()
+                    + "'; use insert");
+        }
+        return doSet(values);
     }
     @Override public final @NotNull CompletableFuture<@Nullable Row> get(@NotNull Object primaryKey) {
         Objects.requireNonNull(primaryKey, "primaryKey"); validatePrimaryKey(primaryKey); return doGet(primaryKey);
@@ -93,7 +99,7 @@ public abstract class AbstractStructuredTable implements StructuredTable {
     }
     @Override public final @NotNull CompletableFuture<Void> setAll(@NotNull Collection<RowValues> values) {
         List<RowValues> copy = List.copyOf(Objects.requireNonNull(values, "values"));
-        copy.forEach(this::validate);
+        copy.forEach(this::validateSet);
         return CompletableFuture.allOf(copy.stream().map(this::doSet).toArray(CompletableFuture[]::new));
     }
     @Override public final @NotNull CompletableFuture<Integer> deleteAll(@NotNull Collection<?> primaryKeys) {
@@ -130,6 +136,15 @@ public abstract class AbstractStructuredTable implements StructuredTable {
         });
     }
 
+    private void validateSet(RowValues values) {
+        java.util.Map<String, Object> validated = validate(values);
+        String primaryKey = schematic.getPrimaryKey().getName();
+        if (!validated.containsKey(primaryKey)) {
+            throw new IllegalArgumentException("set requires the primary key '" + primaryKey
+                    + "'; use insert");
+        }
+    }
+
     private void validatePrimaryKey(Object key) {
         ColumnDefinition pk;
         try { pk = schematic.getPrimaryKey(); }
@@ -142,7 +157,7 @@ public abstract class AbstractStructuredTable implements StructuredTable {
         private final TransactionContext delegate;
         private ValidatingContext(TransactionContext delegate) { this.delegate = Objects.requireNonNull(delegate, "context"); }
         public Row insert(RowValues v) { validate(v); return delegate.insert(v); }
-        public void set(RowValues v) { validate(v); delegate.set(v); }
+        public void set(RowValues v) { validateSet(v); delegate.set(v); }
         public @Nullable Row get(Object key) { Objects.requireNonNull(key, "primaryKey"); validatePrimaryKey(key); return delegate.get(key); }
         public List<Row> query(Filter f) { validate(f); return List.copyOf(delegate.query(f)); }
         public List<Row> query(Filter f, QueryOptions o) { validate(f); validate(o); return List.copyOf(delegate.query(f, o)); }

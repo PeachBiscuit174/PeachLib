@@ -3,7 +3,6 @@ package de.peachbiscuit174.peachlib.api.data.structured;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
@@ -54,6 +53,91 @@ class StructuredDataApiTest {
         assertEquals(0, table.adapterCalls);
         assertDoesNotThrow(() -> table.query(Filter.eq("id", 2L)).join());
         assertEquals(1, table.adapterCalls);
+    }
+
+    @Test
+    void schemaReconcilerPlansCreationAndColumnAdditionsAndIgnoresExtraColumns() {
+        SchemaPlan create = SchemaReconciler.reconcile(SCHEMA, false, List.of());
+        assertTrue(create.createTable());
+        assertTrue(create.columnsToAdd().isEmpty());
+
+        TableSchematic extended = TableSchematic.builder("users")
+                .column("id", ColumnType.LONG).primaryKey().autoIncrement()
+                .column("name", ColumnType.VARCHAR(64)).nullable()
+                .column("email", ColumnType.VARCHAR(128)).nullable()
+                .build();
+        SchemaPlan add = SchemaReconciler.reconcile(extended, true, List.of(
+                ExistingColumn.from(SCHEMA.getColumns().get(0)),
+                ExistingColumn.from(SCHEMA.getColumns().get(1)),
+                new ExistingColumn("legacy", ColumnType.TEXT, true, false, false)));
+        assertFalse(add.createTable());
+        assertEquals(List.of("email"), add.columnsToAdd().stream().map(ColumnDefinition::getName).toList());
+
+        SchemaPlan missingNullable = SchemaReconciler.reconcile(extended, true, List.of(
+                ExistingColumn.from(SCHEMA.getColumns().get(0)),
+                ExistingColumn.from(SCHEMA.getColumns().get(1))));
+        assertEquals(List.of("email"), missingNullable.columnsToAdd().stream().map(ColumnDefinition::getName).toList());
+    }
+
+    @Test
+    void schemaReconcilerRejectsUnsafeAdditionsAndSchemaChanges() {
+        TableSchematic nonNullable = TableSchematic.builder("users")
+                .column("id", ColumnType.LONG).primaryKey().autoIncrement()
+                .column("name", ColumnType.VARCHAR(64)).nullable()
+                .column("required", ColumnType.INT)
+                .build();
+        assertMismatch(nonNullable, List.of(
+                ExistingColumn.from(SCHEMA.getColumns().get(0)), ExistingColumn.from(SCHEMA.getColumns().get(1))), "must be nullable");
+
+        TableSchematic changedType = TableSchematic.builder("users")
+                .column("id", ColumnType.LONG).primaryKey().autoIncrement()
+                .column("name", ColumnType.INT).nullable().build();
+        assertMismatch(changedType, schemaColumns(), "type changed");
+
+        TableSchematic changedPk = TableSchematic.builder("users")
+                .column("id", ColumnType.LONG)
+                .column("name", ColumnType.VARCHAR(64)).primaryKey().build();
+        assertMismatch(changedPk, schemaColumns(), "primary key changed");
+
+        TableSchematic changedAutoIncrement = TableSchematic.builder("users")
+                .column("id", ColumnType.LONG).primaryKey()
+                .column("name", ColumnType.VARCHAR(64)).nullable().build();
+        assertMismatch(changedAutoIncrement, schemaColumns(), "auto-increment status changed");
+
+        TableSchematic shorterVarchar = TableSchematic.builder("users")
+                .column("id", ColumnType.LONG).primaryKey().autoIncrement()
+                .column("name", ColumnType.VARCHAR(32)).nullable().build();
+        assertMismatch(shorterVarchar, schemaColumns(), "type changed");
+
+        TableSchematic longerVarchar = TableSchematic.builder("users")
+                .column("id", ColumnType.LONG).primaryKey().autoIncrement()
+                .column("name", ColumnType.VARCHAR(128)).nullable().build();
+        assertMismatch(longerVarchar, schemaColumns(), "conservatively treated as a mismatch");
+    }
+
+    @Test
+    void setRequiresPrimaryKeySynchronouslyForSingleBatchAndTransaction() {
+        TestTable table = new TestTable();
+        RowValues noKey = RowValues.of(SCHEMA).set("name", "Peach");
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> table.set(noKey));
+        assertTrue(error.getMessage().contains("set requires the primary key"));
+        assertThrows(IllegalArgumentException.class, () -> table.setAll(List.of(noKey)));
+        TransactionResult transaction = table.transaction(tx -> tx.set(noKey)).join();
+        assertFalse(transaction.success());
+        assertTrue(transaction.getError() instanceof StructuredDataException);
+        assertEquals(0, table.adapterCalls);
+        assertDoesNotThrow(() -> table.set(RowValues.of(SCHEMA).set("id", 7L)).join());
+        assertEquals(1, table.adapterCalls);
+    }
+
+    private static List<ExistingColumn> schemaColumns() {
+        return SCHEMA.getColumns().stream().map(ExistingColumn::from).toList();
+    }
+
+    private static void assertMismatch(TableSchematic schematic, List<ExistingColumn> existing, String message) {
+        SchemaMismatchException exception = assertThrows(SchemaMismatchException.class,
+                () -> SchemaReconciler.reconcile(schematic, true, existing));
+        assertTrue(exception.getMessage().contains(message), exception.getMessage());
     }
 
     @Test
