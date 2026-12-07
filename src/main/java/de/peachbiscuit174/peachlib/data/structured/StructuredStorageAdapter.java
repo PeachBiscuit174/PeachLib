@@ -1,5 +1,6 @@
-package de.peachbiscuit174.peachlib.api.data.structured;
+package de.peachbiscuit174.peachlib.data.structured;
 
+import de.peachbiscuit174.peachlib.api.data.structured.*;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 

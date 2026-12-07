@@ -1,5 +1,6 @@
-package de.peachbiscuit174.peachlib.api.data.structured;
+package de.peachbiscuit174.peachlib.data.structured;
 
+import de.peachbiscuit174.peachlib.api.data.structured.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -22,11 +23,11 @@ class SqliteStorageAdapterTest {
     @Test void schemaCrudFiltersBatchAndTransactions() {
         try (SqliteStorageAdapter adapter=adapter()) {
             adapter.ensureTable(BASE); adapter.ensureTable(withAge());
-            Row inserted=adapter.insert(withAge(),RowValues.of(withAge()).set("name","Peach").set("age",12));
+            Row inserted=adapter.insert(withAge(), RowValues.of(withAge()).set("name","Peach").set("age",12));
             long id=inserted.get("id"); assertEquals("Peach",adapter.get(withAge(),id).get("name"));
             adapter.set(withAge(),RowValues.of(withAge()).set("id",id).set("name","Updated").set("age",14));
             assertEquals("Updated",adapter.get(withAge(),id).get("name"));
-            assertEquals(1,adapter.update(withAge(),Filter.eq("name","Updated"),RowValues.of(withAge()).set("age",15)));
+            assertEquals(1,adapter.update(withAge(), Filter.eq("name","Updated"),RowValues.of(withAge()).set("age",15)));
             assertEquals(Integer.valueOf(15),adapter.get(withAge(),id).get("age",ColumnType.INT));
             assertEquals(1,adapter.count(withAge(),Filter.and(Filter.greaterThan("age",10),Filter.like("name","Up%"))));
             assertTrue(adapter.exists(withAge(),Filter.in("id",List.of(id))));

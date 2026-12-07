@@ -1,5 +1,9 @@
-package de.peachbiscuit174.peachlib.api.data.structured;
+package de.peachbiscuit174.peachlib.data.structured;
 
+import de.peachbiscuit174.peachlib.api.data.structured.ColumnDefinition;
+import de.peachbiscuit174.peachlib.api.data.structured.ColumnType;
+import de.peachbiscuit174.peachlib.api.data.structured.SchemaMismatchException;
+import de.peachbiscuit174.peachlib.api.data.structured.TableSchematic;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Collection;

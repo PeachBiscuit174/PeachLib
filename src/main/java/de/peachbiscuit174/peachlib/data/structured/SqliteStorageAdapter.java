@@ -1,11 +1,11 @@
-package de.peachbiscuit174.peachlib.api.data.structured;
+package de.peachbiscuit174.peachlib.data.structured;
 
 import com.zaxxer.hikari.HikariConfig;
+import de.peachbiscuit174.peachlib.api.data.structured.*;
 import org.jetbrains.annotations.NotNull;
 
 import java.nio.file.Path;
 import java.sql.Connection;
-import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -35,9 +35,9 @@ public final class SqliteStorageAdapter extends AbstractSqlStorageAdapter {
     @Override protected @NotNull String quoteIdentifier(String identifier){return "\""+identifier.replace("\"","\"\"")+"\"";}
     @Override protected @NotNull String sqlType(ColumnDefinition c){if(c.isPrimaryKey()&&c.isAutoIncrement())return "INTEGER";return switch(c.getType().getKind()){case INT->"INT";case LONG->"INTEGER";case BOOLEAN->"BOOLEAN";case DOUBLE->"REAL";case VARCHAR->"VARCHAR("+c.getType().getMaxLength()+")";case TEXT->"TEXT";case LONGTEXT->"LONGTEXT";};}
     @Override protected @NotNull String createTableSuffix(){return "";}
-    @Override protected void appendPagination(StringBuilder sql,QueryOptions options){if(options.getLimit()!=Integer.MAX_VALUE)sql.append(" LIMIT ?");else if(options.getOffset()>0)sql.append(" LIMIT -1");if(options.getOffset()>0)sql.append(" OFFSET ?");}
+    @Override protected void appendPagination(StringBuilder sql, QueryOptions options){if(options.getLimit()!=Integer.MAX_VALUE)sql.append(" LIMIT ?");else if(options.getOffset()>0)sql.append(" LIMIT -1");if(options.getOffset()>0)sql.append(" OFFSET ?");}
     @Override protected @NotNull String autoIncrementClause(ColumnDefinition column){return " PRIMARY KEY AUTOINCREMENT";}
-    @Override protected @NotNull String upsertClause(TableSchematic schema,List<String> columns){
+    @Override protected @NotNull String upsertClause(TableSchematic schema, List<String> columns){
         String pk=quote(schema.getPrimaryKey().getName()); List<String> updates=columns.stream().filter(c->!c.equals(schema.getPrimaryKey().getName())).toList();
         if(updates.isEmpty())return " ON CONFLICT ("+pk+") DO NOTHING";
         return " ON CONFLICT ("+pk+") DO UPDATE SET "+String.join(", ",updates.stream().map(c->quote(c)+" = excluded."+quote(c)).toList());
