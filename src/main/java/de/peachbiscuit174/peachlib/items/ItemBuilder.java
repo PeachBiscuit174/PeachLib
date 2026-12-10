@@ -56,6 +56,7 @@ public class ItemBuilder {
         if (itemStack.getType() == Material.AIR) itemStack = new ItemStack(Material.STONE);
         this.itemStack = itemStack.clone();
         this.itemMeta = this.itemStack.getItemMeta();
+        this.amount = itemStack.getAmount();
     }
 
     private ItemBuilder(@NotNull ItemStack itemStack, int customModelDataint, float customModelDatafloat, String item_tag, List<String> item_tag_list, int amount, String displayName, List<Component> itemLore, Map<Plugin, List<String>> pluginBooleanTags, Map<Plugin, Map<String, String>> pluginStringTags) {

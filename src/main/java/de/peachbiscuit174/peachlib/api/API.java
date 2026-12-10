@@ -14,7 +14,7 @@ import java.util.Arrays;
  * @author peachbiscuit174
  * @since 1.0.0
  */
-@Deprecated
+@Deprecated(forRemoval = true)
 public class API {
 
     // --- Managers ---
