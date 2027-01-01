@@ -142,7 +142,7 @@ public class ItemBuilder {
         List<Component> lore_list = itemLore.build();
         List<Component> finalLore = new ArrayList<>();
         for (Component lore : lore_list) {
-            lore = lore.decoration(TextDecoration.ITALIC, false);
+            lore = lore.decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE);
             finalLore.add(lore);
         }
 
@@ -163,7 +163,7 @@ public class ItemBuilder {
     public ItemBuilder lore(@NotNull List<Component> components) {
         List<Component> finalLore = new ArrayList<>();
         for (Component lore : components) {
-            lore = lore.decoration(TextDecoration.ITALIC, false);
+            lore = lore.decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE);
             finalLore.add(lore);
         }
 
@@ -429,7 +429,7 @@ public class ItemBuilder {
 
         if (buildItemMeta != null) {
             if (this.displayName != null) {
-                buildItemMeta.displayName(MM.deserialize(this.displayName).decoration(TextDecoration.ITALIC, false));
+                buildItemMeta.displayName(MM.deserialize(this.displayName).decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE));
             }
 
             if (!this.itemLore.isEmpty()) {
